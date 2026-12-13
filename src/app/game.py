@@ -37,37 +37,34 @@ class Jogo:
 
     def _criar_textura_ajuda(self):
         """Gera uma textura OpenGL contendo o texto de instruções."""
-        font = pygame.font.SysFont("Arial", 20, bold=True)
-        texto_linhas = [
-            "INSTRUÇÕES DO SISTEMA SOLAR",
-            "",
-            "Controles de Câmera:",
-            "  [Z] / [X] : Zoom In / Zoom Out",
-            "  [W, A, S, D] : Orbitar Câmera (Girar ao redor do foco)",
-            "  [Setas] : Panning (Mover o ponto de foco pelo espaço)",
-            "",
-            "Outros:",
-            "  [Insert] : Mostrar/Ocultar Linhas de Órbita",
-            "  [C] : Segure para Aumentar Velocidade (Turbo)",
-            "  [F] : Pausar/Continuar Simulação",
-            "  [ESC] : Abrir/Fechar esta tela de ajuda",
-        ]
-
-        # Renderiza texto em uma Surface Pygame
-        # Cor branca, fundo semi-transparente preto
-        w, h = 600, 400
+        w, h = 670, 550
         surface = pygame.Surface((w, h), pygame.SRCALPHA)
-        surface.fill((7, 17, 34, 255))
+        azul = "#81e2ff"
+        pygame.draw.rect(surface, "#08182c", surface.get_rect(), border_radius=24)
+        pygame.draw.rect(surface, "#28506a", surface.get_rect(), 2, border_radius=24)
 
-        y_offset = 20
-        for linha in texto_linhas:
-            render = font.render(linha, True, (255, 255, 255))
-            x_pos = (w - render.get_width()) // 2
-            surface.blit(render, (x_pos, y_offset))
-            y_offset += 30
+        def texto(valor, pos, tamanho, cor, forte=False):
+            fonte = pygame.font.SysFont("DejaVu Sans", tamanho, bold=forte)
+            surface.blit(fonte.render(valor, True, cor), pos)
 
-        # Borda
-        pygame.draw.rect(surface, (255, 255, 255), (0, 0, w, h), 2)
+        texto("S I S T E M A   S O L A R", (38, 30), 14, azul, True)
+        texto("Controles", (36, 56), 36, "#f4f7ff", True)
+        linhas = [
+            ("W A S D", "Girar a câmera"),
+            ("Setas", "Mover o ponto de foco"),
+            ("Z / X", "Aproximar ou afastar"),
+            ("Insert", "Mostrar ou ocultar órbitas"),
+            ("C", "Acelerar 5 vezes enquanto segura"),
+            ("F", "Pausar ou continuar"),
+            ("Esc", "Abrir ou fechar os controles"),
+        ]
+        for i, (tecla, acao) in enumerate(linhas):
+            y = 124 + 57 * i
+            caixa = pygame.Rect(38, y, 112, 40)
+            pygame.draw.rect(surface, "#123653", caixa, border_radius=9)
+            rotulo = pygame.font.SysFont("DejaVu Sans", 17, bold=True).render(tecla, True, azul)
+            surface.blit(rotulo, rotulo.get_rect(center=caixa.center))
+            texto(acao, (178, y + 7), 19, "#dfedfe")
 
         # Converte para textura OpenGL
         data = pygame.image.tostring(surface, "RGBA", 1)
@@ -100,12 +97,16 @@ class Jogo:
         glEnable(GL_BLEND)
         glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA)
 
+        glDisable(GL_TEXTURE_2D)
+        glColor4f(.012, .029, .067, .78)
+        glRectf(0, 0, width, height)
+        glEnable(GL_TEXTURE_2D)
         glBindTexture(GL_TEXTURE_2D, self.textura_ajuda)
         glColor4f(1, 1, 1, 1)
 
         # Centraliza o quadro de ajuda
-        escala = min(1, width / 620, height / 420)
-        painel_w, painel_h = 600 * escala, 400 * escala
+        escala = min(1, width / 710, height / 590)
+        painel_w, painel_h = 670 * escala, 550 * escala
         x = (width - painel_w) / 2
         y = (height - painel_h) / 2
 
@@ -144,6 +145,7 @@ class Jogo:
         w, h = pygame.display.get_surface().get_size()
         if not w or not h:
             return
+        glViewport(0, 0, w, h)
         if self.no_menu:
             self.inicio.desenhar(w, h, dt, self.planetario.texture_ids["earth"])
         else:

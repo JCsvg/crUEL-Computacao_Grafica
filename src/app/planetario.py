@@ -1,4 +1,5 @@
 # src/app/planetario.py
+import random
 import pygame
 import math
 from OpenGL.GL import *
@@ -42,13 +43,26 @@ class Planetario:
         
     def _init_opengl(self):
         """Configurações iniciais do OpenGL."""
-        glClearColor(0.0, 0.0, 0.0, 0.0)
+        glClearColor(.012, .029, .067, 1)
         
         glEnable(GL_DEPTH_TEST)
         glEnable(GL_LIGHTING)
         glEnable(GL_LIGHT0)
         glEnable(GL_COLOR_MATERIAL)
         glEnable(GL_TEXTURE_2D)
+
+    @staticmethod
+    def _ceu():
+        w, h = 4096, 2048
+        ceu = pygame.Surface((w, h))
+        ceu.fill((3, 7, 17))
+        rng = random.Random(7)
+        for _ in range(15000):
+            x = rng.randrange(w)
+            y = int(math.acos(rng.uniform(-1, 1)) * h / math.pi)
+            b = rng.randint(35, 155)
+            ceu.set_at((x, y), (b, b + 5, b + 35))
+        return ceu
 
     def _carregar_texturas(self):
         """Carrega imagens jpg e cria texturas OpenGL."""
@@ -73,7 +87,10 @@ class Planetario:
         for key, filename in files.items():
             try:
                 # Carrega imagem usando Pygame
-                surface = pygame.image.load(base_path + filename)
+                if key == "fundo":
+                    surface = self._ceu()
+                else:
+                    surface = pygame.image.load(base_path + filename)
                 
                 # IMPORTANTE: Converte para formato eficiente e garante profundidade de cor correta
                 # Isso ajuda a evitar problemas de cores corrompidas ou Grayscale se a imagem for indexada.
@@ -231,6 +248,7 @@ class Planetario:
         eyeY = self.target_y + oy
         eyeZ = self.target_z + oz
         
+        self.olho = (eyeX, eyeY, eyeZ)
         # gluLookAt define a posição e para onde a câmera olha
         gluLookAt(eyeX, eyeY, eyeZ,                    
                   self.target_x, self.target_y, self.target_z, 
@@ -248,6 +266,8 @@ class Planetario:
         glDepthMask(GL_FALSE)       # Não escreve no Z-Buffer (fundo fica sempre atrás)
         
         glPushMatrix()
+        glTranslatef(*self.olho)
+        glColor3f(1, 1, 1)
         glRotatef(-90, 1, 0, 0)     # Ajusta orientação da textura do espaço
         desenhar_esfera_interna(350.0, self.texture_ids['fundo'])
         glPopMatrix()
